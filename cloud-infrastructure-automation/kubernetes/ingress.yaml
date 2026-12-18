@@ -1,0 +1,25 @@
+# Optional Ingress resource.
+# Requires an Ingress Controller (e.g., `minikube addons enable ingress` or AWS Load Balancer Controller on EKS).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudops-app-ingress
+  namespace: cloud-ops
+  labels:
+    app: cloudops-app
+    app.kubernetes.io/part-of: cloud-infrastructure-automation
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: cloudops.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cloudops-app-service
+                port:
+                  number: 80

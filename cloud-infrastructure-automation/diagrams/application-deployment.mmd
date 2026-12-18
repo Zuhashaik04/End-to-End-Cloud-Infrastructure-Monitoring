@@ -1,0 +1,13 @@
+flowchart LR
+    Code["Flask Source Code (application/)"] --> Build["Docker Build (Non-root python:3.11-slim)"]
+    Build --> Local["Local Image (cloud-ops-app:1.2.0)"]
+    Build --> ECR["Optional Amazon ECR"]
+
+    Local --> Compose["Docker Compose Stack (Port 5000)"]
+    Local --> Minikube["Minikube Cluster (cloud-ops namespace)"]
+    ECR --> EC2["AWS EC2 Ubuntu Host"]
+    ECR --> EKS["Optional AWS EKS Cluster"]
+
+    Minikube --> Service["NodePort Service :30080 -> :5000"]
+    EKS --> Service
+    Service --> Probes["Liveness (/health) & Readiness (/ready)"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Detect["Detection: Liveness/Readiness Probe, Prometheus Alert, or incident_detector.py"] --> Kind{"Deployment Mode?"}
+
+    Kind -->|"Kubernetes"| K8sCheck{"Failure Type?"}
+    K8sCheck -->|"Container Unhealthy / Crash"| Kubelet["kubelet Restarts Container (restartPolicy: Always)"]
+    K8sCheck -->|"Pod Deleted / Node Lost"| RS["ReplicaSet Controller Recreates Replacement Pod"]
+    K8sCheck -->|"CPU/Memory Load > Threshold"| HPA["HPA Scales Replicas (2 -> up to 5)"]
+
+    Kind -->|"Docker / Manual Automation"| Auto["recovery_manager.py"]
+    Auto --> Guard{"Healthy or In Cooldown?"}
+    Guard -->|"Yes"| Skip["Skip Restart (Prevent Flapping)"]
+    Guard -->|"No"| Restart["docker restart cloudops-flask-app (Max 2 Retries)"]
+    Restart --> Verify{"/health Returns 200?"}
+    Verify -->|"Yes"| Done["Incident Resolved & Logged"]
+    Verify -->|"No"| Escalate["Generate Diagnostic Report & Escalate"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Push["Git Push / Pull Request"] --> Checkout["1. Checkout Code"]
+    Checkout --> Py["2. Python Syntax & Pytest"]
+    Py --> Lint["3. Bash (-n), YAML, JSON, Compose & K8s Dry-Run"]
+    Lint --> Build["4. Build Docker Image"]
+    Build --> Secrets{"AWS Secrets Configured?"}
+    Secrets -->|"No"| ValOnly["Validation-Only Mode Complete"]
+    Secrets -->|"Yes (main branch)"| ECR["5. Push Versioned Image to ECR"]
+    ECR --> EKSOpt{"ENABLE_K8S_DEPLOY == true?"}
+    EKSOpt -->|"Yes"| Deploy["6. Rolling Deploy to EKS"]
+    EKSOpt -->|"No"| End["Pipeline Complete"]

@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars and set your own restricted IP before running `terraform apply`.
+# NEVER commit terraform.tfvars containing real environment specifics.
+
+aws_region          = "us-east-1"
+project_name        = "cloudops"
+environment         = "dev"
+instance_type       = "t3.micro"
+allowed_admin_cidr  = "203.0.113.10/32"
+allowed_app_cidr    = "203.0.113.10/32"
+ssh_key_name        = null
+ecr_repository_name = "cloud-ops-app"

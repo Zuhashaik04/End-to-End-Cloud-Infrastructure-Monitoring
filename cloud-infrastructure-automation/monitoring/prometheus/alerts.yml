@@ -1,0 +1,84 @@
+groups:
+  - name: cloudops_infrastructure_alerts
+    rules:
+      - alert: HighCPUUtilization
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "High CPU utilization on {{ $labels.instance }}"
+          description: "CPU utilization has exceeded 80% for 2 minutes (current value: {{ printf \"%.1f\" $value }}%)."
+
+      - alert: HighMemoryUtilization
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: critical
+          component: infrastructure
+        annotations:
+          summary: "High memory utilization on {{ $labels.instance }}"
+          description: "Memory utilization has exceeded 85% for 2 minutes (current value: {{ printf \"%.1f\" $value }}%)."
+
+      - alert: HighDiskUtilization
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="tmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "High root disk utilization on {{ $labels.instance }}"
+          description: "Root filesystem usage is above 85% (current value: {{ printf \"%.1f\" $value }}%)."
+
+      - alert: NodeExporterUnavailable
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: monitoring
+        annotations:
+          summary: "Node Exporter target is down ({{ $labels.instance }})"
+          description: "Prometheus cannot scrape Node Exporter metrics for {{ $labels.instance }}."
+
+  - name: cloudops_application_and_kubernetes_alerts
+    rules:
+      - alert: ApplicationUnavailable
+        expr: up{job="flask-app"} == 0 or app_health_status == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: application
+        annotations:
+          summary: "CloudOps Flask application unavailable ({{ $labels.instance }})"
+          description: "Application scrape failed or /health status gauge reported unhealthy (0) for more than 1 minute."
+
+      - alert: HighApplicationLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          component: application
+        annotations:
+          summary: "High HTTP response latency on CloudOps application"
+          description: "95th percentile HTTP request latency exceeded 0.5s for 2 minutes (current: {{ printf \"%.3f\" $value }}s)."
+
+      - alert: KubernetesPodRestarting
+        expr: increase(kube_pod_container_status_restarts_total{namespace="cloud-ops"}[15m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: kubernetes
+        annotations:
+          summary: "Kubernetes Pod container restarts detected ({{ $labels.pod }})"
+          description: "Container {{ $labels.container }} in Pod {{ $labels.pod }} restarted within the last 15 minutes."
+
+      - alert: KubernetesPodUnavailable
+        expr: kube_pod_status_ready{namespace="cloud-ops",condition="true"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: kubernetes
+        annotations:
+          summary: "Kubernetes Pod not ready ({{ $labels.pod }})"
+          description: "Pod {{ $labels.pod }} in namespace cloud-ops has been unready for more than 2 minutes."

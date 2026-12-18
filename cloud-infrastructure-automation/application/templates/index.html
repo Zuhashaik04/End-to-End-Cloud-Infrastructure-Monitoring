@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Infrastructure Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <span class="brand-badge">CLOUD OPS</span>
+                <h1>{{ app_name }}</h1>
+            </div>
+            <div class="header-meta">
+                <span class="env-pill">ENV: {{ environment | upper }}</span>
+                <span class="status-pill {{ 'status-ok' if healthy and ready else ('status-warn' if healthy else 'status-err') }}">
+                    {{ status_label }}
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <section class="summary-grid" aria-label="Application Overview">
+            <article class="card">
+                <span class="card-label">Application Version</span>
+                <strong class="card-value">v{{ app_version }}</strong>
+                <span class="card-sub">Build: {{ build_sha }}</span>
+            </article>
+            <article class="card">
+                <span class="card-label">Liveness Health</span>
+                <strong class="card-value {{ 'text-ok' if healthy else 'text-err' }}">
+                    {{ 'Healthy' if healthy else 'Unhealthy' }}
+                </strong>
+                <span class="card-sub">Endpoint: <code>/health</code></span>
+            </article>
+            <article class="card">
+                <span class="card-label">Traffic Readiness</span>
+                <strong class="card-value {{ 'text-ok' if ready else 'text-warn' }}">
+                    {{ 'Ready' if ready else 'Not Ready' }}
+                </strong>
+                <span class="card-sub">Endpoint: <code>/ready</code></span>
+            </article>
+            <article class="card">
+                <span class="card-label">Uptime</span>
+                <strong class="card-value">{{ uptime_seconds }}s</strong>
+                <span class="card-sub">Target: {{ deployment_target }}</span>
+            </article>
+        </section>
+
+        <section class="panels-grid">
+            <article class="panel">
+                <div class="panel-header">
+                    <h2>Server &amp; Runtime Information</h2>
+                    <span class="muted">Host: {{ server.hostname }}</span>
+                </div>
+                <dl class="kv-list">
+                    <div class="kv-row">
+                        <dt>Operating System</dt>
+                        <dd>{{ server.platform }} {{ server.platform_release }} ({{ server.architecture }})</dd>
+                    </div>
+                    <div class="kv-row">
+                        <dt>Python Runtime</dt>
+                        <dd>{{ server.python_version }}</dd>
+                    </div>
+                    <div class="kv-row">
+                        <dt>CPU Cores</dt>
+                        <dd>{{ server.cpu_count }}</dd>
+                    </div>
+                    <div class="kv-row">
+                        <dt>Process ID</dt>
+                        <dd>{{ server.pid }}</dd>
+                    </div>
+                    <div class="kv-row">
+                        <dt>Last Checked</dt>
+                        <dd>{{ timestamp }}</dd>
+                    </div>
+                </dl>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <h2>Operational Resource Metrics</h2>
+                    <span class="muted">Live Snapshot</span>
+                </div>
+                <div class="metric-bars">
+                    <div class="metric-item">
+                        <div class="metric-head">
+                            <span>CPU Utilization</span>
+                            <span>{{ server.cpu_usage_percent }}%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: {{ server.cpu_usage_percent }}%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-head">
+                            <span>Memory Usage ({{ server.memory_used_mb }} / {{ server.memory_total_mb }} MB)</span>
+                            <span>{{ server.memory_usage_percent }}%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: {{ server.memory_usage_percent }}%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-head">
+                            <span>Disk Utilization (/)</span>
+                            <span>{{ server.disk_usage_percent }}%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: {{ server.disk_usage_percent }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Service API &amp; Observability Endpoints</h2>
+                <span class="muted">JSON &amp; Prometheus Exposition</span>
+            </div>
+            <div class="endpoint-grid">
+                <a class="endpoint-card" href="/health">
+                    <span class="method">GET</span>
+                    <code>/health</code>
+                    <p>Liveness probe JSON</p>
+                </a>
+                <a class="endpoint-card" href="/ready">
+                    <span class="method">GET</span>
+                    <code>/ready</code>
+                    <p>Readiness probe JSON</p>
+                </a>
+                <a class="endpoint-card" href="/version">
+                    <span class="method">GET</span>
+                    <code>/version</code>
+                    <p>Build &amp; version info</p>
+                </a>
+                <a class="endpoint-card" href="/info">
+                    <span class="method">GET</span>
+                    <code>/info</code>
+                    <p>Diagnostic runtime summary</p>
+                </a>
+                <a class="endpoint-card" href="/metrics">
+                    <span class="method">GET</span>
+                    <code>/metrics</code>
+                    <p>Prometheus scrape target</p>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>End-to-End Cloud Infrastructure Automation, Monitoring &amp; Self-Healing System</p>
+        </div>
+    </footer>
+</body>
+</html>

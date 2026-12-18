@@ -1,0 +1,114 @@
+services:
+  flask-app:
+    build:
+      context: ./application
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-cloud-ops-app}:${IMAGE_TAG:-1.2.0}
+    container_name: cloudops-flask-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      APP_NAME: ${APP_NAME:-CloudOps Monitor Service}
+      APP_VERSION: ${APP_VERSION:-1.2.0}
+      APP_ENV: ${APP_ENV:-development}
+      APP_HOST: 0.0.0.0
+      APP_PORT: 5000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DEPLOYMENT_TARGET: docker-compose
+      SIMULATE_UNHEALTHY: ${SIMULATE_UNHEALTHY:-false}
+      SIMULATE_NOT_READY: ${SIMULATE_NOT_READY:-false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - cloudops-net
+
+  prometheus:
+    image: prom/prometheus:v2.53.1
+    container_name: cloudops-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      flask-app:
+        condition: service_healthy
+    networks:
+      - cloudops-net
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: cloudops-alertmanager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9093:9093"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - cloudops-net
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: cloudops-node-exporter
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9100:9100"
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    networks:
+      - cloudops-net
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: cloudops-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: ${GF_USERS_ALLOW_SIGN_UP:-false}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - cloudops-net
+
+volumes:
+  prometheus_data:
+    name: cloudops_prometheus_data
+  grafana_data:
+    name: cloudops_grafana_data
+  alertmanager_data:
+    name: cloudops_alertmanager_data
+
+networks:
+  cloudops-net:
+    name: cloudops-network
+    driver: bridge

@@ -1,0 +1,13 @@
+flowchart TD
+    Internet["Internet / Admin Workstation"] --> IGW["Internet Gateway"]
+    subgraph VPC["Amazon VPC (10.0.0.0/16)"]
+        subgraph Pub["Public Subnet (10.0.1.0/24)"]
+            SG1["Security Group (22/3000 Admin CIDR, 5000 App)"]
+            EC2["Ubuntu 22.04 EC2 (t3.micro) + IAM Role"]
+        end
+        subgraph Priv["Private Subnet (10.0.2.0/24)"]
+            SG2["Private SG (Port 5000 from Public SG only)"]
+        end
+    end
+    EC2 -->|"IAM ECR Pull Policy"| ECR["Amazon ECR (cloud-ops-app)"]
+    Admin["Administrator"] -->|"AWS SSM Session Manager"| EC2

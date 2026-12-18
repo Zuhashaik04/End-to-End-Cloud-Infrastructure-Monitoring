@@ -1,0 +1,33 @@
+# Prerequisite: Cluster CNI must enforce NetworkPolicy (e.g., Calico, Cilium, or AWS VPC CNI with Network Policy enabled).
+# Note: Default Minikube Docker driver uses kindnet/bridge which may ignore NetworkPolicies unless started with `--cni=calico`.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudops-app-network-policy
+  namespace: cloud-ops
+  labels:
+    app: cloudops-app
+    app.kubernetes.io/part-of: cloud-infrastructure-automation
+spec:
+  podSelector:
+    matchLabels:
+      app: cloudops-app
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

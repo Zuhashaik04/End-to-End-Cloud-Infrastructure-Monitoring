@@ -1,0 +1,16 @@
+flowchart TD
+    Client["External Traffic"] --> Ingress["Optional NGINX Ingress (cloudops.local)"]
+    Ingress --> SVC["Service: cloudops-app-service (NodePort 30080 -> 80)"]
+    SVC --> Pod1["Pod cloudops-app #1 (:5000)"]
+    SVC --> Pod2["Pod cloudops-app #2 (:5000)"]
+
+    Deploy["Deployment: cloudops-app (replicas: 2)"] --> RS["ReplicaSet"]
+    RS --> Pod1
+    RS --> Pod2
+
+    CM["ConfigMap: cloudops-app-config"] --> Pod1
+    CM --> Pod2
+    HPA["HPA (Min 2, Max 5, CPU 70%)"] --> Deploy
+    RQ["ResourceQuota (cloud-ops)"] --> Deploy
+    NP["NetworkPolicy (Port 5000 Ingress)"] --> Pod1
+    KSM["kube-state-metrics (:8080)"] --> Deploy

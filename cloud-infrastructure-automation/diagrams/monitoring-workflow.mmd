@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Targets["Metrics Exporters"]
+        App["Flask App (/metrics)"]
+        Node["Node Exporter (:9100)"]
+        KSM["kube-state-metrics (:8080)"]
+    end
+
+    App --> Prom["Prometheus (15s scrape)"]
+    Node --> Prom
+    KSM --> Prom
+
+    Prom -->|"PromQL Queries"| Graf["Grafana (Provisioned Dashboard)"]
+    Prom -->|"Evaluates alerts.yml"| Rules{"Threshold Breached?"}
+    Rules -->|"Yes (for: 1m-5m)"| AM["Alertmanager"]
+    AM -->|"Group & Route by Severity"| Rec["Receivers (Critical / Warning / Default)"]

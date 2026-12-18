@@ -1,0 +1,18 @@
+flowchart TD
+    Users["Users & Operators"] --> AWS["AWS Cloud Infrastructure (VPC, SG, IAM, EC2, ECR)"]
+    AWS --> Linux["Ubuntu Linux Compute Environment"]
+    Linux --> Docker["Docker Containers (Docker Compose)"]
+    Docker --> K8s["Kubernetes Cluster (Minikube / Optional EKS)"]
+
+    K8s --> App["Flask Application (cloudops-app)"]
+    K8s --> KSM["kube-state-metrics"]
+    Linux --> NE["Node Exporter"]
+
+    App -->|"/metrics"| Prom["Prometheus Server"]
+    NE -->|":9100/metrics"| Prom
+    KSM -->|":8080/metrics"| Prom
+
+    Prom --> Rules["Prometheus Alert Rules"]
+    Rules --> AM["Alertmanager"]
+    Prom --> Grafana["Grafana Dashboards"]
+    Grafana --> Dashboard["Monitoring Dashboard (Port 3000)"]
